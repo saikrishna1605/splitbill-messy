@@ -1,4 +1,5 @@
 from app.currency_utils import as_money, round_rupees
+from app.models import transfer_payload
 
 
 def _shares_for_amount(amount, participants):
@@ -6,7 +7,10 @@ def _shares_for_amount(amount, participants):
     n = len(participants)
     base = total_rupees // n
     remainder = total_rupees % n
-    return [float(base + (1 if index < remainder else 0)) for index in range(n)]
+    shares = []
+    for index in range(n):
+        shares.append(float(base + (1 if index < remainder else 0)))
+    return shares
 
 
 def balances_for(expenses, members):
@@ -15,8 +19,9 @@ def balances_for(expenses, members):
         amount = round_rupees(expense["amount"])
         participants = expense["participants"] or list(members)
         shares = _shares_for_amount(amount, participants)
-        balances[expense["payer"]] = round(balances[expense["payer"]] + amount, 2)
-        for person, share in zip(participants, shares):
+        payer = expense["payer"]
+        balances[payer] = round(balances[payer] + amount, 2)
+        for person, share in zip(participants, shares, strict=True):
             balances[person] = round(balances[person] - share, 2)
     return balances
 
@@ -36,10 +41,8 @@ def settle(expenses, members):
         owed, debtor = debtors[i]
         due, creditor = creditors[j]
         paid = round(min(owed, due), 2)
-        rendered = as_money(paid)
-        if not isinstance(rendered, str):
-            rendered = f"{rendered:.2f}"
-        transfers.append({"from": debtor, "to": creditor, "amount": rendered})
+        amount_str = as_money(paid)
+        transfers.append(transfer_payload(debtor, creditor, amount_str))
         owed = round(owed - paid, 2)
         due = round(due - paid, 2)
         debtors[i] = (owed, debtor)

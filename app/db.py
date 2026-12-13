@@ -53,14 +53,18 @@ def insert_group(name, participants):
 
 def get_group(group_id):
     conn = get_conn()
-    row = conn.execute("SELECT id, name FROM groups WHERE id = ?", (group_id,)).fetchone()
+    row = conn.execute(
+        "SELECT id, name FROM groups WHERE id = ?",
+        (group_id,),
+    ).fetchone()
     if row is None:
         return None
     members = conn.execute(
         "SELECT name FROM members WHERE group_id = ? ORDER BY position",
         (group_id,),
     ).fetchall()
-    return {"id": row["id"], "name": row["name"], "participants": [item["name"] for item in members]}
+    names = [item["name"] for item in members]
+    return {"id": row["id"], "name": row["name"], "participants": names}
 
 
 def insert_expense(group_id, payer, amount, description, participants):
@@ -81,10 +85,11 @@ def insert_expense(group_id, payer, amount, description, participants):
 
 def list_expenses(group_id):
     conn = get_conn()
-    rows = conn.execute(
-        "SELECT id, payer, amount, description FROM expenses WHERE group_id = ? ORDER BY id",
-        (group_id,),
-    ).fetchall()
+    query = (
+        "SELECT id, payer, amount, description FROM expenses "
+        "WHERE group_id = ? ORDER BY id"
+    )
+    rows = conn.execute(query, (group_id,)).fetchall()
     expenses = []
     for row in rows:
         shares = conn.execute(
