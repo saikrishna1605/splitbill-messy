@@ -1,0 +1,16 @@
+---
+description: SplitBill spec rules (amounts, status codes, settlement)
+alwaysApply: true
+---
+
+# SplitBill
+
+Amounts are rupee strings with two decimal places, such as `"100.00"`.
+Split each expense into whole rupees across participants in listed order; each leftover ₹1 goes to the next earlier name (e.g. ₹100.00 for Dev, Rhea, Asha → Dev pays `34.00`, Rhea pays `33.00`).
+`POST /groups` returns `201` with `{id, name, participants}`.
+`POST /groups/{id}/expenses` returns `201`; omitted `participants` means the whole group in group order.
+`GET /groups/{id}/settlement` returns `{transfers: [{from, to, amount}]}` with two-decimal amount strings.
+A missing group returns `404`.
+A bad amount, unknown person, or empty name returns `400` or `422`, never `500`.
+Names are stored as given, including apostrophes (e.g. `O'Brien`).
+An expense where the payer is the only participant produces no transfer.

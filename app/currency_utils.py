@@ -1,7 +1,10 @@
 def to_float(value):
     if isinstance(value, str):
         value = value.strip().replace("Rs", "").replace("₹", "")
-    return float(value)
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        raise ValueError("amount") from None
 
 
 def round_rupees(value):

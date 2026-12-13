@@ -1,14 +1,22 @@
 from app.currency_utils import as_money, round_rupees
 
 
+def _shares_for_amount(amount, participants):
+    total_rupees = int(round(round_rupees(amount)))
+    n = len(participants)
+    base = total_rupees // n
+    remainder = total_rupees % n
+    return [float(base + (1 if index < remainder else 0)) for index in range(n)]
+
+
 def balances_for(expenses, members):
     balances = {member: 0.0 for member in members}
     for expense in expenses:
         amount = round_rupees(expense["amount"])
         participants = expense["participants"] or list(members)
-        share = round(amount / len(participants), 2)
+        shares = _shares_for_amount(amount, participants)
         balances[expense["payer"]] = round(balances[expense["payer"]] + amount, 2)
-        for person in participants:
+        for person, share in zip(participants, shares):
             balances[person] = round(balances[person] - share, 2)
     return balances
 
